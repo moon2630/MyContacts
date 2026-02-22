@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    tools:context=".rating_feedback">
+
+
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/white"
+        app:cardElevation="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/Back_rating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:contentDescription="Back"
+                android:drawableStart="@drawable/vector_close" />
+
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="15dp"
+                android:fontFamily="@font/caudex"
+                android:text="Rating &amp; Feedback"
+                android:textColor="@color/black"
+                android:textSize="21sp"
+                android:textStyle="bold" />
+
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+
+    <ScrollView
+        android:layout_marginTop="70dp"
+        android:layout_width="match_parent"
+        android:fitsSystemWindows="true"
+        android:fillViewport="true"
+        android:descendantFocusability="beforeDescendants"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="15dp">
+            <!-- Title -->
+            <TextView
+                android:id="@+id/titleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerHorizontal="true"
+                android:fontFamily="@font/caudex"
+                android:text="Rate Our App"
+                android:textColor="#2C3E50"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <!-- Subtitle/Description -->
+            <TextView
+                android:id="@+id/subtitleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/titleText"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/caudex"
+                android:text="We’d love to hear your thoughts!"
+                android:textColor="#4D646F"
+                android:textSize="16sp" />
+
+            <!-- CardView Container -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardview_rating"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/subtitleText"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="30dp"
+                android:layout_marginBottom="30dp"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="10dp"
+                app:cardUseCompatPadding="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/cardview_background3"
+                    android:orientation="vertical"
+                    android:padding="15dp">
+
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <!-- Developer/Support Email -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:fontFamily="@font/caudex"
+                            android:text="Send feedback to"
+                            android:textColor="#0A0B0B"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+
+                        <TextView
+                            android:id="@+id/my_id_txt"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_marginBottom="12dp"
+                            android:fontFamily="@font/caudex"
+                            android:text="moondhimmar@gmail.com"
+                            android:textColor="#0664AF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                    </LinearLayout>
+
+
+                    <!-- User Email -->
+                    <EditText
+                        android:id="@+id/enter_user_Id"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:background="@drawable/edittext_touch_effect"
+                        android:fontFamily="@font/caudex"
+                        android:hint="Your Email ID"
+                        android:inputType="textEmailAddress"
+                        android:padding="12dp"
+                        android:textColor="#000000"
+                        android:textColorHint="#999999"
+                        android:textSize="16sp" />
+
+                    <!-- Rating Bar -->
+                    <RatingBar
+                        android:id="@+id/ratingBar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginBottom="16dp"
+                        android:numStars="5"
+                        android:progressTint="#0767B4"
+                        android:rating="0"
+                        android:stepSize="0.5" />
+
+                    <!-- Feedback EditText -->
+                    <EditText
+                        android:id="@+id/feedbackEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="24dp"
+                        android:background="@drawable/edittext_touch_effect"
+                        android:fontFamily="@font/caudex"
+                        android:gravity="top|start"
+                        android:hint="Write your feedback here..."
+                        android:inputType="textMultiLine"
+                        android:minLines="4"
+                        android:padding="12dp"
+                        android:textColor="#000000"
+                        android:textColorHint="#999999"
+                        android:textSize="16sp" />
+
+                    <!-- Submit Button -->
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/sendButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/btn_background"
+                        android:fontFamily="@font/caudex"
+                        android:padding="10dp"
+                        android:text="Send Feedback"
+                        android:textColor="#F9F9FA"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/bottom_nav_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/bottom_nav_background"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/favourite_contact_page_4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/ic_star_outline"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Favourite"
+            android:textColor="#100101"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/contact_history_page_4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+
+            android:drawableTop="@drawable/vector_recent"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Recent"
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/contacts_page_4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_contacts"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Contacts"
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+
+        <TextView
+            android:id="@+id/voice_contact_call"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_speak"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Voice"
+
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/rating_activity_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_rating"
+            android:drawablePadding="4dp"
+
+            android:drawableTint="#0D31FA"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Rating"
+            android:textColor="#0D31FA"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+
+
+    </LinearLayout>
+
+
+</RelativeLayout>

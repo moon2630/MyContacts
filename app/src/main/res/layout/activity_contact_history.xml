@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="@color/white">
+
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/white"
+        android:id="@+id/cardview3"
+        app:cardElevation="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/Back_history"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:contentDescription="Back"
+                android:drawableStart="@drawable/vector_close" />
+
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="15dp"
+                android:fontFamily="@font/caudex"
+                android:text="History"
+                android:textColor="@color/black"
+                android:textSize="21sp"
+                android:textStyle="bold" />
+
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/history_recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/cardview3"
+        android:layout_marginBottom="85dp" />
+
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:elevation="8dp"
+        android:indeterminateTint="#148DED"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/direct_call_page_3"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="112dp"
+        android:background="@drawable/dial_background"
+        android:src="@drawable/vector_dial"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true" />
+
+
+    <LinearLayout
+        android:id="@+id/bottom_nav_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/bottom_nav_background"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/favourite_contact_page_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/ic_star_outline"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Favourite"
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/contact_history_page_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+
+            android:drawableTop="@drawable/vector_recent"
+            android:drawablePadding="4dp"
+            android:drawableTint="#0D31FA"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Recent"
+            android:textColor="#0D31FA"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/contacts_page_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_contacts"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Contacts"
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+
+        <TextView
+            android:id="@+id/voice_contact_call_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_speak"
+            android:drawablePadding="4dp"
+            android:drawableTint="#100101"
+            android:focusable="true"
+
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Voice"
+
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/rating_activity_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:drawableTop="@drawable/vector_rating"
+            android:drawablePadding="4dp"
+
+            android:drawableTint="#100101"
+            android:focusable="true"
+            android:fontFamily="@font/caudex"
+            android:gravity="center_horizontal"
+            android:text="Rating"
+            android:textColor="#100101"
+            android:textSize="12sp" />
+
+
+    </LinearLayout>
+
+
+</RelativeLayout>
