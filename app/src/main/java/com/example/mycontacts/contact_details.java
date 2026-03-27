@@ -53,6 +53,7 @@ import androidx.core.content.FileProvider;
 import androidx.core.content.res.ResourcesCompat;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.material.imageview.ShapeableImageView;
 
@@ -151,6 +152,15 @@ public class contact_details extends AppCompatActivity {
             }
         });
 
+        // Initialize permission launcher for WRITE_CONTACTS
+        requestWriteContactsPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+            if (isGranted) {
+                addToDeviceContacts();
+            } else {
+                Toast.makeText(this, "Permission denied", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         requestLocationPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
             if (isGranted) {
@@ -196,15 +206,6 @@ public class contact_details extends AppCompatActivity {
                 }
             } else {
                 Toast.makeText(this, "Phone number not available", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        // Initialize permission launcher for WRITE_CONTACTS
-        requestWriteContactsPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-            if (isGranted) {
-                addToDeviceContacts();
-            } else {
-                Toast.makeText(this, "Permission denied", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -295,10 +296,8 @@ public class contact_details extends AppCompatActivity {
         };
 
         Typeface customFont = ResourcesCompat.getFont(this, R.font.caudex);
-
         ShareOptionAdapter adapter = new ShareOptionAdapter(this, options, icons, customFont);
 
-        // Custom title
         TextView customTitle = new TextView(this);
         customTitle.setText("Share Location Via");
         customTitle.setTypeface(customFont, Typeface.BOLD);
@@ -310,103 +309,37 @@ public class contact_details extends AppCompatActivity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setCustomTitle(customTitle);
         builder.setAdapter(adapter, (dialogInterface, which) -> {
-            fusedLocationClient.getLastLocation().addOnSuccessListener(location -> {
-                if (location != null) {
-                    String mapsLink = String.format("https://maps.google.com/?q=%f,%f",
-                            location.getLatitude(), location.getLongitude());
-                    String shareText = "My current location: " + mapsLink;
-                    Intent shareIntent;
+            // Get location with better accuracy
+            LocationRequest locationRequest = LocationRequest.create();
+            locationRequest.setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY);
+            locationRequest.setNumUpdates(1);
+            locationRequest.setFastestInterval(1000);
 
-                    switch (which) {
-                        case 0: // WhatsApp
-                            try {
-                                String phoneNumber = contact.getPhoneNumber().replaceAll("[^0-9]", "");
-                                if (!phoneNumber.startsWith("+")) phoneNumber = "+91" + phoneNumber;
-                                String url = "https://api.whatsapp.com/send?phone=" + phoneNumber + "&text=" + Uri.encode(shareText);
-                                shareIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                                startActivity(shareIntent);
-                            } catch (Exception e) {
-                                Toast.makeText(this, "WhatsApp not installed", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 1: // SMS
-                            shareIntent = new Intent(Intent.ACTION_SENDTO);
-                            shareIntent.setData(Uri.parse("smsto:" + contact.getPhoneNumber()));
-                            shareIntent.putExtra("sms_body", shareText);
-                            try {
-                                startActivity(shareIntent);
-                            } catch (Exception e) {
-                                Toast.makeText(this, "No SMS app found", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 2: // Email
-                            shareIntent = new Intent(Intent.ACTION_SENDTO);
-                            shareIntent.setData(Uri.parse("mailto:"));
-                            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "My Current Location");
-                            shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                            try {
-                                startActivity(Intent.createChooser(shareIntent, "Send Email"));
-                            } catch (Exception e) {
-                                Toast.makeText(this, "No email app found", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 3: // Instagram
-                        case 4: // Snapchat
-                            shareIntent = new Intent(Intent.ACTION_SEND);
-                            shareIntent.setType("text/plain");
-                            shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                            String packageName = which == 3 ? "com.instagram.android" : "com.snapchat.android";
-                            shareIntent.setPackage(packageName);
-                            try {
-                                startActivity(shareIntent);
-                            } catch (Exception e) {
-                                Toast.makeText(this, (which == 3 ? "Instagram" : "Snapchat") + " not installed", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 5: // Facebook Messenger
-                            shareIntent = new Intent(Intent.ACTION_SEND);
-                            shareIntent.setType("text/plain");
-                            shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                            shareIntent.setPackage("com.facebook.orca");
-                            try {
-                                startActivity(shareIntent);
-                            } catch (Exception e) {
-                                Toast.makeText(this, "Facebook Messenger not installed", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 6: // Bluetooth
-                            shareIntent = new Intent(Intent.ACTION_SEND);
-                            shareIntent.setType("text/plain");
-                            shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                            shareIntent.setPackage("com.android.bluetooth");
-                            try {
-                                startActivity(Intent.createChooser(shareIntent, "Share via Bluetooth"));
-                            } catch (Exception e) {
-                                Toast.makeText(this, "Bluetooth sharing not available", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                        case 7: // Google Drive
-                            shareIntent = new Intent(Intent.ACTION_SEND);
-                            shareIntent.setType("text/plain");
-                            shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                            shareIntent.setPackage("com.google.android.apps.docs");
-                            try {
-                                startActivity(Intent.createChooser(shareIntent, "Share via Google Drive"));
-                            } catch (Exception e) {
-                                Toast.makeText(this, "Google Drive not installed", Toast.LENGTH_SHORT).show();
-                            }
-                            break;
-                    }
-                } else {
-                    Toast.makeText(this, "Unable to get location", Toast.LENGTH_SHORT).show();
-                }
-            }).addOnFailureListener(e -> {
-                Toast.makeText(this, "Error getting location", Toast.LENGTH_SHORT).show();
-            });
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                Toast.makeText(this, "Location permission not granted", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            fusedLocationClient.getCurrentLocation(LocationRequest.PRIORITY_HIGH_ACCURACY, null)
+                    .addOnSuccessListener(location -> {
+                        if (location != null) {
+                            Log.d("Location", "Got location: " + location.getLatitude() + ", " + location.getLongitude());
+                            String mapsLink = String.format(Locale.US, "https://maps.google.com/?q=%f,%f",
+                                    location.getLatitude(), location.getLongitude());
+                            String shareText = "My current location: " + mapsLink;
+                            shareViaOption(which, shareText);
+                        } else {
+                            Log.e("Location", "Location is null");
+                            Toast.makeText(this, "Unable to get location. Please enable GPS and try again.", Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e("Location", "Error getting location: " + e.getMessage());
+                        Toast.makeText(this, "Error getting location: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    });
         });
 
         builder.setNegativeButton("Cancel", null);
-
         AlertDialog dialog = builder.create();
         dialog.show();
 
@@ -418,7 +351,6 @@ public class contact_details extends AppCompatActivity {
             );
         }
 
-
         Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         if (negativeButton != null && customFont != null) {
             negativeButton.setTypeface(customFont, Typeface.BOLD);
@@ -426,6 +358,55 @@ public class contact_details extends AppCompatActivity {
         }
     }
 
+    private void shareViaOption(int which, String shareText) {
+        switch (which) {
+            case 0: // WhatsApp
+                try {
+                    String phoneNumber = contact.getPhoneNumber().replaceAll("[^0-9]", "");
+                    if (!phoneNumber.startsWith("+")) phoneNumber = "+91" + phoneNumber;
+                    String url = "https://api.whatsapp.com/send?phone=" + phoneNumber + "&text=" + Uri.encode(shareText);
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception e) {
+                    Toast.makeText(this, "WhatsApp not installed", Toast.LENGTH_SHORT).show();
+                }
+                break;
+            case 1: // SMS
+                Intent smsIntent = new Intent(Intent.ACTION_SENDTO);
+                smsIntent.setData(Uri.parse("smsto:" + contact.getPhoneNumber()));
+                smsIntent.putExtra("sms_body", shareText);
+                try {
+                    startActivity(smsIntent);
+                } catch (Exception e) {
+                    Toast.makeText(this, "No SMS app found", Toast.LENGTH_SHORT).show();
+                }
+                break;
+            case 2: // Email
+                Intent emailIntent = new Intent(Intent.ACTION_SENDTO);
+                emailIntent.setData(Uri.parse("mailto:"));
+                emailIntent.putExtra(Intent.EXTRA_SUBJECT, "My Current Location");
+                emailIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                try {
+                    startActivity(Intent.createChooser(emailIntent, "Send Email"));
+                } catch (Exception e) {
+                    Toast.makeText(this, "No email app found", Toast.LENGTH_SHORT).show();
+                }
+                break;
+            case 3: // Instagram
+            case 4: // Snapchat
+            case 5: // Facebook Messenger
+            case 6: // Bluetooth
+            case 7: // Google Drive
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType("text/plain");
+                shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                try {
+                    startActivity(Intent.createChooser(shareIntent, "Share Location"));
+                } catch (Exception e) {
+                    Toast.makeText(this, "Sharing failed", Toast.LENGTH_SHORT).show();
+                }
+                break;
+        }
+    }
 
 
 
@@ -521,21 +502,9 @@ public class contact_details extends AppCompatActivity {
 
                 Uri vcfUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", vcfFile);
 
-                ArrayList<Uri> uris = new ArrayList<>();
-                uris.add(vcfUri);
-
-                // Add image URI if exists
-                if (contact.getImagePath() != null && !contact.getImagePath().isEmpty()) {
-                    File imageFile = new File(contact.getImagePath());
-                    if (imageFile.exists()) {
-                        Uri imageUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", imageFile);
-                        uris.add(imageUri);
-                    }
-                }
-
-                Intent shareIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
-                shareIntent.setType("*/*"); // general type for multiple content
-                shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType("text/x-vcard");
+                shareIntent.putExtra(Intent.EXTRA_STREAM, vcfUri);
                 shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
                 startActivity(Intent.createChooser(shareIntent, "Share Contact"));
@@ -545,7 +514,6 @@ public class contact_details extends AppCompatActivity {
                 Toast.makeText(this, "Error sharing contact: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
-
 
         emailTextView.setOnClickListener(v -> {
             String email = contact.getEmail();

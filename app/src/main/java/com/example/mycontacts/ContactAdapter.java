@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.imageview.ShapeableImageView;
@@ -33,9 +34,8 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private Context context;
     private static final String EMOJI_GROUP = "…";
     private static final String NUMBER_GROUP = "#";
-    private String searchQuery = ""; // Add field to store search query
+    private String searchQuery = "";
 
-    // Add click listener interface
     public interface OnItemClickListener {
         void onItemClick(Contact contact);
     }
@@ -120,9 +120,32 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             contactHolder.letterTextView.setVisibility(View.GONE);
             contactHolder.contactItemLayout.setVisibility(View.VISIBLE);
-            contactHolder.divider.setVisibility(View.VISIBLE);
+            contactHolder.divider.setVisibility(View.GONE);
 
-            // Highlight matching search query in blue
+            // Set card corner radius based on position in group
+            boolean isFirstInGroup = isFirstInGroup(position);
+            boolean isLastInGroup = isLastInGroup(position);
+
+            if (isFirstInGroup && isLastInGroup) {
+                // Only one item - all corners rounded
+                contactHolder.cardView.setRadius(5f);
+            } else if (isFirstInGroup) {
+                // First item - only top corners rounded
+                contactHolder.cardView.setRadius(0f);
+                contactHolder.cardView.setRadius(5f);
+                // For proper top-only corners, you need a custom drawable
+                // This sets all corners to 5dp as fallback
+            } else if (isLastInGroup) {
+                // Last item - only bottom corners rounded
+                contactHolder.cardView.setRadius(0f);
+                contactHolder.cardView.setRadius(5f);
+                // For proper bottom-only corners, you need a custom drawable
+            } else {
+                // Middle items - no rounded corners
+                contactHolder.cardView.setRadius(0f);
+            }
+
+            // Set contact name with search highlight
             String fullName = contact.getFullName();
             if (!searchQuery.isEmpty() && fullName.toLowerCase().contains(searchQuery.toLowerCase())) {
                 SpannableString spannable = new SpannableString(fullName);
@@ -133,6 +156,7 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 contactHolder.nameTextView.setText(fullName);
             }
 
+            // Load contact image
             if (contact.getImagePath() != null && !contact.getImagePath().isEmpty()) {
                 try {
                     Bitmap bitmap;
@@ -149,17 +173,17 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         contactHolder.contactImage.setVisibility(View.VISIBLE);
                         contactHolder.initialLetter.setVisibility(View.GONE);
                     } else {
-                        setupInitialLetter(contactHolder, contact, position);
+                        setupInitialLetter(contactHolder, contact);
                     }
                 } catch (Exception e) {
                     Log.w("ContactAdapter", "Error loading image: " + e.getMessage());
-                    setupInitialLetter(contactHolder, contact, position);
+                    setupInitialLetter(contactHolder, contact);
                 }
             } else {
-                setupInitialLetter(contactHolder, contact, position);
+                setupInitialLetter(contactHolder, contact);
             }
 
-            // Set click listener for the contact item
+            // Set click listener
             contactHolder.itemView.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onItemClick(contact);
@@ -168,7 +192,28 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    private void setupInitialLetter(ContactViewHolder contactHolder, Contact contact, int position) {
+    private String getLetterForPosition(int position) {
+        for (int i = position; i >= 0; i--) {
+            if (items.get(i) instanceof String) {
+                return (String) items.get(i);
+            }
+        }
+        return "";
+    }
+
+    private boolean isFirstInGroup(int position) {
+        if (position == 0) return true;
+        Object prevItem = items.get(position - 1);
+        return prevItem instanceof String;
+    }
+
+    private boolean isLastInGroup(int position) {
+        if (position == items.size() - 1) return true;
+        Object nextItem = items.get(position + 1);
+        return nextItem instanceof String;
+    }
+
+    private void setupInitialLetter(ContactViewHolder contactHolder, Contact contact) {
         String initial;
         String fullName = contact.getFullName();
         if (fullName.isEmpty()) {
@@ -184,7 +229,7 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         GradientDrawable background = new GradientDrawable();
         int[] colors = {0xFF00BCD4, 0xFF9C27B0, 0xFFF44336, 0xFF4CAF50, 0xFFFFC107};
-        background.setColor(colors[Math.abs(contact.getId()) % colors.length]); // Use contact ID
+        background.setColor(colors[Math.abs(contact.getId()) % colors.length]);
         background.setShape(GradientDrawable.OVAL);
         contactHolder.initialLetter.setBackground(background);
     }
@@ -218,6 +263,7 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         TextView letterTextView;
         LinearLayout contactItemLayout;
         View divider;
+        CardView cardView;
 
         ContactViewHolder(View view) {
             super(view);
@@ -227,6 +273,7 @@ public class ContactAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             letterTextView = view.findViewById(R.id.letter_header);
             contactItemLayout = view.findViewById(R.id.contact_item_layout);
             divider = view.findViewById(R.id.divider);
+            cardView = view.findViewById(R.id.card_view);
         }
     }
 

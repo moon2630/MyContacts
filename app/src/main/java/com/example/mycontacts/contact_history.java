@@ -2,6 +2,7 @@ package com.example.mycontacts;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.DatePickerDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -59,6 +60,13 @@ public class contact_history extends AppCompatActivity {
     private TextToSpeech textToSpeech;
     private ActivityResultLauncher<Intent> speechRecognitionLauncher2;
 
+    private boolean isDataLoaded = false; // Add this flag
+    private TextView dateRangeTextView;
+    private Date startDate = null;
+    private Date endDate = null;
+    private SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+
+
     private final BroadcastReceiver callReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -93,9 +101,11 @@ public class contact_history extends AppCompatActivity {
                 window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
             }
         }
-
+        dateRangeTextView = findViewById(R.id.Date_range);
+        dateRangeTextView.setOnClickListener(v -> showDateRangePicker());
         recyclerView = findViewById(R.id.history_recyclerView);
         progressBar = findViewById(R.id.progressBar);
+        progressBar.setVisibility(View.VISIBLE);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new HistoryAdapter(this, new ArrayList<>());
         recyclerView.setAdapter(adapter);
@@ -142,15 +152,16 @@ public class contact_history extends AppCompatActivity {
             public void onChange(boolean selfChange) {
                 super.onChange(selfChange);
                 if (ActivityCompat.checkSelfPermission(contact_history.this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> loadCallHistory(), 1000); // Refresh after CallLog change
+                    loadCallHistory();
                 }
             }
         };
-
         // Initialize ActivityResultLaunchers
         requestReadCallLogPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
             if (isGranted) {
-                getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, callLogObserver);
+                if (callLogObserver != null) {
+                    getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, callLogObserver);
+                }
                 new LoadCallHistoryTask().execute();
             } else {
                 Toast.makeText(this, "Call log permission denied", Toast.LENGTH_SHORT).show();
@@ -168,13 +179,15 @@ public class contact_history extends AppCompatActivity {
         ActivityResultLauncher<String> requestCallPhonePermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), isGranted -> {
                     if (!isGranted) {
-                        Toast.makeText(this, "Call permission denied", Toast.LENGTH_SHORT).show();
                     }
                 });
 
         // Check permissions and load call logs or request permission
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
-            getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, callLogObserver);
+            // Only register observer if permission is granted
+            if (callLogObserver != null) {
+                getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, callLogObserver);
+            }
             new LoadCallHistoryTask().execute();
         } else {
             requestReadCallLogPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG);
@@ -311,7 +324,137 @@ public class contact_history extends AppCompatActivity {
     }
 
     private void loadCallHistory() {
+        startDate = null;
+        endDate = null;
+        dateRangeTextView.setText("Date Range");
+        progressBar.setVisibility(View.VISIBLE);
         new LoadCallHistoryTask().execute();
+    }
+
+    private void showDateRangePicker() {
+        Calendar calendar = Calendar.getInstance();
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        int day = calendar.get(Calendar.DAY_OF_MONTH);
+
+        DatePickerDialog startDatePicker = new DatePickerDialog(this, (view, startYear, startMonth, startDayOfMonth) -> {
+            Calendar startCal = Calendar.getInstance();
+            startCal.set(startYear, startMonth, startDayOfMonth);
+            startDate = startCal.getTime();
+
+            DatePickerDialog endDatePicker = new DatePickerDialog(this, (view2, endYear, endMonth, endDayOfMonth) -> {
+                Calendar endCal = Calendar.getInstance();
+                endCal.set(endYear, endMonth, endDayOfMonth);
+                endDate = endCal.getTime();
+
+                if (startDate.after(endDate)) {
+                    Toast.makeText(this, "Start date must be before end date", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                String rangeText = dateFormat.format(startDate) + " - " + dateFormat.format(endDate);
+                dateRangeTextView.setText(rangeText);
+                loadCallHistoryWithDateRange();
+
+            }, year, month, day);
+            endDatePicker.show();
+        }, year, month, day);
+        startDatePicker.show();
+    }
+
+    private void loadCallHistoryWithDateRange() {
+        progressBar.setVisibility(View.VISIBLE);
+        new LoadCallHistoryTaskWithDateRange().execute();
+    }
+
+    private class LoadCallHistoryTaskWithDateRange extends android.os.AsyncTask<Void, Void, List<HistoryItem>> {
+        @Override
+        protected List<HistoryItem> doInBackground(Void... voids) {
+            if (ActivityCompat.checkSelfPermission(contact_history.this, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
+                return new ArrayList<>();
+            }
+
+            try {
+                contactCache.clear();
+                List<Contact> allContacts = dbHelper.getAllContacts();
+                for (Contact contact : allContacts) {
+                    String cleanNumber = contact.getPhoneNumber() != null ? contact.getPhoneNumber().replaceAll("[^0-9]", "") : "";
+                    if (!cleanNumber.isEmpty()) {
+                        contactCache.put(cleanNumber, contact);
+                    }
+                }
+
+                Set<String> hiddenCallKeys = dbHelper.getHiddenCallLogKeys();
+                Map<String, CallLogEntry> callLogMap = new LinkedHashMap<>();
+
+                // Query with date range filter
+                Cursor cursor = getContentResolver().query(
+                        CallLog.Calls.CONTENT_URI,
+                        null,
+                        CallLog.Calls.DATE + " >= ? AND " + CallLog.Calls.DATE + " <= ?",
+                        new String[]{String.valueOf(startDate.getTime()), String.valueOf(endDate.getTime() + 86400000)},
+                        CallLog.Calls.DATE + " DESC"
+                );
+
+                if (cursor != null) {
+                    try {
+                        int numberIndex = cursor.getColumnIndex(CallLog.Calls.NUMBER);
+                        int dateIndex = cursor.getColumnIndex(CallLog.Calls.DATE);
+                        int typeIndex = cursor.getColumnIndex(CallLog.Calls.TYPE);
+                        while (cursor.moveToNext()) {
+                            String number = cursor.getString(numberIndex);
+                            if (number == null || number.trim().isEmpty()) continue;
+                            long date = cursor.getLong(dateIndex);
+                            int callType = cursor.getInt(typeIndex);
+
+                            String cleanNumber = number.replaceAll("[^0-9]", "");
+                            if (cleanNumber.isEmpty()) continue;
+                            if (cleanNumber.startsWith("91")) {
+                                cleanNumber = cleanNumber.substring(2);
+                            } else if (cleanNumber.startsWith("+91")) {
+                                cleanNumber = cleanNumber.substring(3);
+                            }
+
+                            String dateKey = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date(date));
+                            String key = cleanNumber + "_" + callType + "_" + dateKey;
+                            if (hiddenCallKeys.contains(key)) continue;
+
+                            Contact contact = contactCache.get(cleanNumber);
+                            String name = contact != null ? contact.getFullName() : null;
+                            String imagePath = contact != null ? contact.getImagePath() : null;
+
+                            CallLogEntry existingEntry = callLogMap.get(key);
+                            if (existingEntry != null) {
+                                existingEntry.incrementCount();
+                                if (date > existingEntry.getDate().getTime()) {
+                                    existingEntry.setDate(new Date(date));
+                                }
+                            } else {
+                                CallLogEntry entry = new CallLogEntry(cleanNumber, new Date(date), name, imagePath, callType, 1);
+                                callLogMap.put(key, entry);
+                            }
+                        }
+                    } finally {
+                        cursor.close();
+                    }
+                }
+                return groupByDate(new ArrayList<>(callLogMap.values()));
+            } catch (Exception e) {
+                Log.e("CallHistory", "Error: " + e.getMessage());
+                return new ArrayList<>();
+            }
+        }
+
+        @Override
+        protected void onPostExecute(List<HistoryItem> historyItems) {
+            progressBar.setVisibility(View.GONE);
+            if (historyItems.isEmpty()) {
+                Toast.makeText(contact_history.this, "No call records found in this date range", Toast.LENGTH_SHORT).show();
+                adapter.updateData(new ArrayList<>());
+            } else {
+                adapter.updateData(historyItems);
+            }
+        }
     }
 
     private List<HistoryItem> groupByDate(List<CallLogEntry> callLogs) {
@@ -425,16 +568,16 @@ public class contact_history extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
-            new LoadCallHistoryTask().execute();
+            if (!isDataLoaded) { // Only load if not already loaded
+                new LoadCallHistoryTask().execute();
+            }
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
-            new Handler(Looper.getMainLooper()).postDelayed(() -> loadCallHistory(), 500); // Delayed refresh on resume
-        }
+        // Remove loadCallHistory() from here to prevent multiple loads
     }
 
     @Override
@@ -444,12 +587,23 @@ public class contact_history extends AppCompatActivity {
             textToSpeech.shutdown();
         }
         if (callLogObserver != null) {
-            getContentResolver().unregisterContentObserver(callLogObserver);
+            try {
+                getContentResolver().unregisterContentObserver(callLogObserver);
+            } catch (Exception e) {
+                Log.e("contact_history", "Error unregistering observer: " + e.getMessage());
+            }
         }
         super.onDestroy();
     }
 
     private class LoadCallHistoryTask extends android.os.AsyncTask<Void, Void, List<HistoryItem>> {
+        @Override
+        protected void onPreExecute() {
+            super.onPreExecute();
+            // Ensure progress bar is visible before loading
+            runOnUiThread(() -> progressBar.setVisibility(View.VISIBLE));
+        }
+
         @Override
         protected List<HistoryItem> doInBackground(Void... voids) {
             if (ActivityCompat.checkSelfPermission(contact_history.this, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
@@ -468,20 +622,19 @@ public class contact_history extends AppCompatActivity {
                 }
                 Log.d("CallHistory", "Cached " + contactCache.size() + " contacts");
 
-                // Cache hidden call logs for faster lookup
                 Set<String> hiddenCallKeys = dbHelper.getHiddenCallLogKeys();
                 Log.d("CallHistory", "Cached " + hiddenCallKeys.size() + " hidden call logs");
 
                 Map<String, CallLogEntry> callLogMap = new LinkedHashMap<>();
-                // Limit to last 30 days for performance
-                long thirtyDaysAgo = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000;
                 Cursor cursor = getContentResolver().query(
                         CallLog.Calls.CONTENT_URI,
                         null,
-                        CallLog.Calls.DATE + " >= ?",
-                        new String[]{String.valueOf(thirtyDaysAgo)},
+                        null,  // No date filter for all logs
+                        null,
                         CallLog.Calls.DATE + " DESC"
                 );
+
+
 
                 if (cursor != null) {
                     try {
@@ -496,7 +649,6 @@ public class contact_history extends AppCompatActivity {
 
                             String cleanNumber = number.replaceAll("[^0-9]", "");
                             if (cleanNumber.isEmpty()) {
-                                Log.d("CallHistory", "Skipped empty number: " + number);
                                 continue;
                             }
                             if (cleanNumber.startsWith("91")) {
@@ -508,7 +660,7 @@ public class contact_history extends AppCompatActivity {
                             String dateKey = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date(date));
                             String key = cleanNumber + "_" + callType + "_" + dateKey;
                             if (hiddenCallKeys.contains(key)) {
-                                continue; // Skip hidden call logs
+                                continue;
                             }
 
                             Contact contact = contactCache.get(cleanNumber);
@@ -525,20 +677,17 @@ public class contact_history extends AppCompatActivity {
                                 CallLogEntry entry = new CallLogEntry(cleanNumber, new Date(date), name, imagePath, callType, 1);
                                 callLogMap.put(key, entry);
                             }
-                            Log.d("CallHistory", "Processed call: Number=" + cleanNumber + ", Name=" + name + ", Date=" + new Date(date) + ", Type=" + callType);
                         }
                     } catch (Exception e) {
                         Log.e("CallHistory", "Error processing call log: " + e.getMessage());
                     } finally {
                         cursor.close();
                     }
-                } else {
-                    Log.e("CallHistory", "Call log cursor is null");
                 }
 
                 return groupByDate(new ArrayList<>(callLogMap.values()));
             } catch (Exception e) {
-                Log.e("CallHistory", "Unexpected error in loadCallHistory: " + e.getMessage());
+                Log.e("CallHistory", "Unexpected error: " + e.getMessage());
                 return new ArrayList<>();
             }
         }
@@ -547,11 +696,12 @@ public class contact_history extends AppCompatActivity {
         protected void onPostExecute(List<HistoryItem> historyItems) {
             try {
                 adapter.updateData(historyItems);
+                isDataLoaded = true; // Mark data as loaded
             } catch (Exception e) {
                 Log.e("CallHistory", "Error updating adapter: " + e.getMessage());
                 Toast.makeText(contact_history.this, "Failed to update call history", Toast.LENGTH_SHORT).show();
             } finally {
-                runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+                progressBar.setVisibility(View.GONE);
             }
         }
     }

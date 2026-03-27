@@ -75,7 +75,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_margin="5dp"
-
             android:background="@color/white"
             app:cardCornerRadius="12dp"
             app:cardElevation="6dp">
@@ -86,7 +85,7 @@
                 android:layout_height="50dp"
                 android:background="@drawable/cardview_background3"
                 android:iconifiedByDefault="false"
-                android:padding="12dp"
+                android:padding="5dp"
                 android:queryBackground="@color/white"
                 android:queryHint="Search contacts"
                 android:textColor="@color/black"
@@ -121,8 +120,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/linearLayout2"
-
-        android:layout_marginBottom="85dp"
+        android:layout_marginBottom="75dp"
         android:visibility="visible" />
 
 

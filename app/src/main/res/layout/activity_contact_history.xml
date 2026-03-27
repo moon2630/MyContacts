@@ -1,57 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="@color/white">
 
     <androidx.cardview.widget.CardView
+        android:id="@+id/cardview3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:backgroundTint="@color/white"
-        android:id="@+id/cardview3"
         app:cardElevation="10dp">
 
-        <LinearLayout
+        <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/white"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
             android:padding="16dp">
 
             <TextView
                 android:id="@+id/Back_history"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="5dp"
                 android:contentDescription="Back"
                 android:drawableStart="@drawable/vector_close" />
 
-
             <TextView
+                android:id="@+id/title_history"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="15dp"
                 android:fontFamily="@font/caudex"
+                android:layout_marginStart="40dp"
                 android:text="History"
                 android:textColor="@color/black"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/Date_range"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:drawableStart="@drawable/vector_date_filter1"
+                android:drawablePadding="5dp"
+                android:gravity="center"
+                android:layout_marginEnd="20dp"
+                android:fontFamily="@font/caudex"
+                android:textColor="@color/black"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-        </LinearLayout>
+        </RelativeLayout>
 
     </androidx.cardview.widget.CardView>
-
-
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/history_recyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/cardview3"
-        android:layout_marginBottom="85dp" />
+        android:layout_marginBottom="75dp" />
 
 
     <ProgressBar
@@ -67,12 +79,12 @@
         android:id="@+id/direct_call_page_3"
         android:layout_width="54dp"
         android:layout_height="54dp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
         android:layout_marginEnd="32dp"
         android:layout_marginBottom="112dp"
         android:background="@drawable/dial_background"
-        android:src="@drawable/vector_dial"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true" />
+        android:src="@drawable/vector_dial" />
 
 
     <LinearLayout
